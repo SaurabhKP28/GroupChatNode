@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group Chat</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3>Groups</h3>
+                <div class="header-buttons">
+                    <button id="create-group-btn" class="btn btn-primary">New Group</button>
+                </div>
+            </div>
+            
+            <div class="chats-list" id="groups-list">
+                </div>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <span id="current-user-name">Loading...</span>
+                </div>
+                <button id="logout-btn" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+        
+        <div class="chat-main">
+            <div class="chat-header" id="chat-header">
+                <h3 id="chat-name">Select a group</h3>
+                <div id="group-connection-status" class="connection-status connected">
+                    Connected
+                </div>
+                <div class="chat-actions">
+                    <button id="invite-btn" class="btn btn-secondary" style="display: none;">Invite Users</button>
+                    <button id="make-admin-btn" class="btn btn-secondary" style="display: none;">Make Admin</button>
+                    <button id="remove-btn" class="btn btn-danger" style="display: none;">Remove Member</button>
+                </div>
+            </div>
+            
+            <div id="typing-indicator-wrapper" class="typing-indicator-wrapper">
+                <div class="typing-indicator">
+                    <span id="typing-user-name">Someone</span> is typing
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chat-messages">
+                <div class="welcome-message">
+                    <h3>🎉 Welcome to Group Chat!</h3>
+                    <p>Create a new group or select an existing group to start messaging.</p>
+                    <div class="features">
+                        <div class="feature">
+                            <span class="icon">👥</span>
+                            <span>Create and manage groups</span>
+                        </div>
+                        <div class="feature">
+                            <span class="icon">💬</span>
+                            <span>Real-time messaging</span>
+                        </div>
+                        <div class="feature">
+                            <span class="icon">🔒</span>
+                            <span>Secure group conversations</span>
+                        </div>
+                        <div class="feature">
+                            <span class="icon">📁</span>
+                            <span>File sharing capabilities</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input">
+                <div class="input-wrapper">
+                    <input type="file" id="file-input" style="display: none;" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip,.rar,.7z,.xlsx,.xls,.ppt,.pptx">
+                    <button id="file-btn" class="file-btn" disabled>📎</button>
+                    <input type="text" id="message-input" placeholder="Type your message..." disabled>
+                    <button id="send-btn" class="btn btn-primary" disabled>Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="create-group-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>Create New Group</h3>
+            <form id="create-group-form">
+                <div class="form-group">
+                    <input type="text" id="group-name-input" placeholder="Group Name" required>
+                </div>
+                <div class="form-group">
+                <textarea id="group-description" placeholder="Group Description (optional)"></textarea> 
+                </div>
+                <button type="submit" class="btn btn-primary">Create Group</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="search-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>Invite Users to Group</h3>
+            <div class="form-group">
+                <input type="text" id="search-input" placeholder="Search by name, email, or mobile...">
+            </div>
+            <div id="search-results">
+                <p class="search-hint">Type at least 2 characters to search users...</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="manage-users-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3 id="manage-users-title">Manage Users</h3>
+            <div id="group-members">
+                </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="js/chat.js"></script>
+</body>
+</html>
