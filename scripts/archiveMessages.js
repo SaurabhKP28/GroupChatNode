@@ -5,7 +5,7 @@ const { Op } = require('sequelize');
 // Archive messages older than 1 day
 const archiveOldMessages = async () => {
   try {
-    console.log('🗄️  Starting message archiving process...');
+    //console.log('🗄️  Starting message archiving process...');
     
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     
@@ -62,7 +62,7 @@ const scheduleArchiving = () => {
     timezone: "UTC"
   });
   
-  console.log('📅 Message archiving cron job scheduled for 2 AM daily');
+  //console.log('📅 Message archiving cron job scheduled for 2 AM daily');
 };
 
 module.exports = {

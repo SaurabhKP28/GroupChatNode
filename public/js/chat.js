@@ -11,6 +11,7 @@ let typingTimer = null;
 let isTyping = false;
 let connectionStatus = 'disconnected';
 let tempMessageCounter = 0;
+
 let currentUserRole = { isAdmin: false, isSuperAdmin: false }; // Track current user's role
 // Map to store active typing users and their timeouts { userId: { name: '...', timeout: timerId } }
 let typingUsers = {};
@@ -310,6 +311,22 @@ function initializeSocket(token) {
             });
         });
 
+        socket.on('send-file-message', (fileMessage) => {
+    // ✅ ignore own socket echo
+    if (fileMessage.senderId === currentUser.id) return;
+
+    if (fileMessage.groupId === currentGroupId) {
+        displayMessage(fileMessage, false);
+    }
+
+    updateGroupLastMessage(fileMessage.groupId, {
+        text: fileMessage.message,
+        senderName: fileMessage.senderName,
+        timestamp: fileMessage.createdAt || fileMessage.timestamp
+    });
+});
+
+/*
         // ⭐ FIXED: Add listener for real-time file messages (emitted by sender in handleFileUpload)
         socket.on('send-file-message', (fileMessage) => {
             console.log('📨 Received file message:', fileMessage);
@@ -332,9 +349,40 @@ function initializeSocket(token) {
             console.log('🗑️ Message deleted:', data);
             if (data.groupId === currentGroupId) {
                 updateDeletedMessageInUI(data.messageId, data.newMessage, data.originalMessageType);
-                showNotification(`${data.originalMessageType === 'file' ? 'File' : 'Message'} deleted by ${data.deletedBy}`, 'success');
+                //showNotification(`${data.originalMessageType === 'file' ? 'File' : 'Message'} deleted by ${data.deletedBy}`, 'success');
             }
         });
+
+
+socket.on('message-deleted', async (data) => {
+    if (data.groupId !== currentGroupId) return;
+
+    // 🔥 FORCE SERVER-AUTHORITATIVE RE-SYNC
+    await loadGroupMessages(currentGroupId);
+    scrollToBottom();
+});
+
+
+        socket.on('message-deleted', (data) => {
+    if (data.groupId !== currentGroupId) return;
+
+    updateDeletedMessageInUI(
+        data.messageId,
+        data.newMessage
+    );
+});
+*/
+
+socket.on('message-deleted', (data) => {
+    if (data.groupId !== currentGroupId) return;
+
+    updateDeletedMessageInUI(
+        data.messageId,
+        data.originalMessageType
+    );
+});
+
+
 
         // Group events (remaining group logic is kept as in Block 1 for completeness)
         socket.on('group:added', (data) => {
@@ -389,7 +437,7 @@ function initializeSocket(token) {
                 // This is the correct way to handle a role change
                 updateCurrentUserRole(data.groupId, data.newAdminStatus);
                 const status = data.newAdminStatus ? 'promoted to admin' : 'demoted to member';
-                showNotification(`You were ${status}`, 'info');
+               // showNotification(`You were ${status}`, 'info');
                 displayGroups(groups); // Refresh group list to show updated badge
             }
         });
@@ -1024,7 +1072,7 @@ function showTypingIndicator() {
     let text;
     if (userCount === 1) {
         // FIXED: Ensure "is typing..." is appended for a single user
-        text = `${escapeHtml(users[0])} is typing...`;
+        text = `${escapeHtml(users[0])} `;
     } else if (userCount === 2) {
         text = `${escapeHtml(users[0])} and ${escapeHtml(users[1])} are typing...`;
     } else {
@@ -1371,7 +1419,7 @@ async function inviteUser(userId, userName) {
             members: data.members
         });
 
-        showNotification(`${userName} invited successfully!`, 'success');
+        //showNotification(`${userName} invited successfully!`, 'success');
 
         // Close modal and clear search
         document.getElementById('search-modal').style.display = 'none';
@@ -1517,7 +1565,7 @@ async function toggleAdminStatus(userId, userName, promote) {
         });
 
         const actionText = data.newAdminStatus ? 'promoted to admin' : 'demoted to member';
-        showNotification(`${userName} ${actionText}!`, 'success');
+        //showNotification(`${userName} ${actionText}!`, 'success');
 
         // Refresh the modal display
         displayMembersInModal(currentGroupMembers, 'admin');
@@ -1583,7 +1631,7 @@ async function removeUser(userId, userName) {
         showNotification(error.message, 'error');
     }
 }
-
+/*
 // Delete message function (adopted from Block 2 with full message element logic)
 async function deleteMessage(messageId) {
     try {
@@ -1627,7 +1675,7 @@ async function deleteMessage(messageId) {
         });
 
         const itemType = data.originalMessageType === 'file' ? 'File' : 'Message';
-        showNotification(`${itemType} deleted successfully`, 'success');
+        //showNotification(`${itemType} deleted successfully`, 'success');
 
     } catch (error) {
         console.error('Delete message error:', error);
@@ -1649,6 +1697,104 @@ function updateDeletedMessageInUI(messageId, newMessage, originalMessageType) {
         // Add fade effect (optional, but in Block 1)
         messageElement.style.opacity = '0.7';
         messageElement.style.transition = 'all 0.3s ease';
+    }
+}
+
+
+function updateDeletedMessageInUI(messageId, newMessage) {
+    const messageElement = document.querySelector(
+        `[data-message-id="${messageId}"]`
+    );
+    if (!messageElement) return;
+
+    // remove delete controls
+    messageElement.querySelector('.message-delete-btn')?.remove();
+    messageElement.querySelector('.file-actions')?.remove();
+
+    // update content without destroying DOM
+    const target =
+        messageElement.querySelector('.text') ||
+        messageElement.querySelector('.file-info');
+
+    if (target) {
+        target.innerHTML = `<span class="deleted-message">${escapeHtml(newMessage)}</span>`;
+    }
+
+    messageElement.classList.add('system');
+}
+
+*/
+
+function updateDeletedMessageInUI(messageId, originalMessageType) {
+    const messageElement = document.querySelector(
+        `[data-message-id="${messageId}"]`
+    );
+    if (!messageElement) return;
+
+    // Decide text based on type
+    const deletedText =
+        originalMessageType === 'file'
+            ? 'File deleted'
+            : 'Message deleted';
+
+    // Convert into a clean system message
+    messageElement.className = 'message system';
+    messageElement.innerHTML = `
+        <div class="system-text deleted-message">
+            ${deletedText}
+        </div>
+        <span class="time">${formatTime(new Date().toISOString())}</span>
+    `;
+}
+
+
+// Delete message (SERVER-AUTHORITATIVE)
+async function deleteMessage(messageId) {
+    try {
+        const messageElement = document.querySelector(
+            `[data-message-id="${messageId}"]`
+        );
+
+        const isFileMessage =
+            messageElement && messageElement.querySelector('.file-message');
+
+        const confirmText = isFileMessage
+            ? 'Are you sure you want to delete this file? The file will be permanently removed from the server.'
+            : 'Are you sure you want to delete this message?';
+
+        if (!confirm(confirmText)) return;
+
+        const token = localStorage.getItem('token');
+
+        const response = await fetch(`${API_BASE_URL}/messages/${messageId}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to delete message');
+        }
+
+        const data = await response.json();
+
+        // ❌ DO NOT UPDATE DOM HERE
+        // ❌ DO NOT CALL updateDeletedMessageInUI
+
+        // ✅ ONLY NOTIFY SERVER → SERVER NOTIFIES EVERYONE
+        socket.emit('delete-message', {
+            messageId,
+            groupId: currentGroupId,
+            deletedBy: data.deletedBy,
+            newMessage: data.newMessage,
+            originalMessageType: data.originalMessageType
+        });
+
+    } catch (error) {
+        console.error('Delete message error:', error);
+        showNotification(error.message, 'error');
     }
 }
 
@@ -1869,3 +2015,4 @@ window.inviteUser = inviteUser;
 window.toggleAdminStatus = toggleAdminStatus;
 window.removeUser = removeUser;
 window.deleteMessage = deleteMessage;
+

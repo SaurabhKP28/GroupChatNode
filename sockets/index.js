@@ -74,36 +74,36 @@ const handleConnection = (io) => {
       });
     });
 
-    // Handle file message sending
-    socket.on('send-file-message', (data) => {
-      const { groupId, fileName, fileUrl, fileSize, messageId, message } = data;
-      console.log(`📎 File message from ${socket.userName} in group ${groupId}:`, fileName);
-      
-      // Broadcast to all users in the group except sender
-      socket.to(`group-${groupId}`).emit('receive-message', {
-        id: messageId,
-        groupId,
-        senderId: socket.userId,
-        senderName: socket.userName,
-        message: message || `Shared a file: ${fileName}`,
-        messageType: 'file',
-        fileUrl,
-        fileName,
-        fileSize,
-        isDeleted: false,
-        timestamp: new Date().toISOString()
-      });
 
-      // Update last message
-      io.to(`group-${groupId}`).emit('group:lastMessage:updated', {
-        groupId,
-        lastMessage: {
-          text: `📎 ${fileName}`,
-          senderName: socket.userName,
-          timestamp: new Date().toISOString()
-        }
-      });
-    });
+socket.on('send-file-message', (data) => {
+  const { id, groupId, fileName, fileUrl, fileSize, message } = data;
+
+  console.log(`📎 File message from ${socket.userName} in group ${groupId}:`, fileName);
+
+  socket.to(`group-${groupId}`).emit('receive-message', {
+    id, // 🔥 NOW ALWAYS PRESENT
+    groupId,
+    senderId: socket.userId,
+    senderName: socket.userName,
+    message: message || `Shared a file: ${fileName}`,
+    messageType: 'file',
+    fileUrl,
+    fileName,
+    fileSize,
+    isDeleted: false,
+    timestamp: new Date().toISOString()
+  });
+
+  io.to(`group-${groupId}`).emit('group:lastMessage:updated', {
+    groupId,
+    lastMessage: {
+      text: `📎 ${fileName}`,
+      senderName: socket.userName,
+      timestamp: new Date().toISOString()
+    }
+  });
+});
+
 
     // Handle message deletion
     socket.on('delete-message', async (data) => {
